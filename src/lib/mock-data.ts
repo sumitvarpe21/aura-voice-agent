@@ -115,26 +115,26 @@ export const INITIAL_ORDERS: Order[] = [
 export const VOICE_OPTIONS: VoiceOption[] = [
   {
     id: "aria-warm",
-    label: "Ananya — Warm",
+    label: "Priya — Warm",
     style: "Friendly, natural Indian English & Hinglish",
     provider: "sarvam",
-    providerVoiceId: "anushka",
+    providerVoiceId: "priya",
     sampleText: "Hi! I'm Aria from Aura Skincare. How can I help with your order today?",
   },
   {
     id: "aria-clear",
-    label: "Manisha — Clear",
+    label: "Ishita — Clear",
     style: "Crisp, calm & polished studio tone",
     provider: "sarvam",
-    providerVoiceId: "manisha",
+    providerVoiceId: "ishita",
     sampleText: "Hello! Welcome to Aura Skincare support. Please share your order ID to get started.",
   },
   {
     id: "aria-gentle",
-    label: "Vidya — Gentle",
+    label: "Shreya — Gentle",
     style: "Soft, reassuring & empathetic voice",
     provider: "sarvam",
-    providerVoiceId: "vidya",
+    providerVoiceId: "shreya",
     sampleText: "Namaste! I completely understand, and I'm right here to help you sort this out.",
   },
 ];

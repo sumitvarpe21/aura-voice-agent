@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     if (sarvamKey) {
       const audioBuffer = await synthesizeWithSarvam({
         apiKey: sarvamKey,
-        model: process.env.SARVAM_TTS_MODEL?.trim() || "bulbul:v2",
+        model: process.env.SARVAM_TTS_MODEL?.trim() || "bulbul:v3",
         text,
         voiceId,
         speed,
@@ -94,7 +94,7 @@ async function synthesizeWithSarvam(params: {
   const targetLanguageCode =
     params.language === "Hindi" || hasDevanagari ? "hi-IN" : "en-IN";
 
-  // Sarvam supports pace from 0.5 to 2.0 (for v2; 0.3 to 3.0 for v1)
+  // Sarvam bulbul:v3 supports pace from 0.5 to 2.0 (legacy pitch/loudness/enable_preprocessing removed)
   const clampedPace = Math.max(0.5, Math.min(2.0, Number(params.speed.toFixed(2))));
 
   const response = await fetch("https://api.sarvam.ai/text-to-speech", {
@@ -104,14 +104,11 @@ async function synthesizeWithSarvam(params: {
       "api-subscription-key": params.apiKey,
     },
     body: JSON.stringify({
-      inputs: [params.text.slice(0, 500)],
+      text: params.text.slice(0, 1000),
       target_language_code: targetLanguageCode,
       speaker: voice.providerVoiceId,
       pace: clampedPace,
-      pitch: 0,
-      loudness: 1.4,
-      speech_sample_rate: 22050,
-      enable_preprocessing: true,
+      speech_sample_rate: 24000,
       model: params.model,
     }),
     signal: AbortSignal.timeout(12_000),

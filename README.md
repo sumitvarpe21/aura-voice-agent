@@ -12,10 +12,10 @@ Every API key stays strictly on the server. No login, Twilio, or phone number is
 flowchart LR
     U[Customer Mic & Speaker<br/>Chrome Browser] --> VAD[Web Audio VAD<br/>Adaptive Noise Floor + Barge-In<br/>16kHz Mono WAV]
     VAD -->|POST /api/stt| STT[Deepgram Nova-3<br/>or Groq Whisper]
-    STT --> CHAT[POST /api/chat<br/>Groq Llama 3.3 70B<br/>or Gemini 2.5 Flash]
+    STT --> CHAT[POST /api/chat<br/>Groq GPT-OSS 20B<br/>or Gemini 2.5 Flash]
     CHAT --> TOOLS[Code-Enforced Tools<br/>get_order_details<br/>cancel_order<br/>transfer_to_human]
     TOOLS --> CHAT
-    CHAT -->|POST /api/tts| TTS[Sarvam AI Bulbul v2<br/>or Cartesia Sonic 2]
+    CHAT -->|POST /api/tts| TTS[Sarvam AI Bulbul v3<br/>or Cartesia Sonic 2]
     TTS --> U
     CHAT --> UI[Live Transcript, Order Table,<br/>Call History & Manager Dashboard]
     U -.->|Live Mid-Call Settings| CP[Voice Control Panel<br/>Speed · Tone · Voice · Language<br/>Length · Custom Instructions]
@@ -38,7 +38,7 @@ All provider keys remain in server environment variables (`DEEPGRAM_API_KEY`, `G
 2. **Live Voice Control Panel**
    - **Speed slider (`0.70x`–`1.30x`)**: passed natively as `pace` (Sarvam) / `speed` (Cartesia) / `rate` (browser fallback), plus live `playbackRate` adjustment.
    - **Tone (`Friendly`, `Formal`, `Empathetic`)**: changes wording immediately from Aria's next reply.
-   - **Voice (3 choices with Preview buttons)**: `Ananya — Warm`, `Manisha — Clear`, `Vidya — Gentle`.
+   - **Voice (3 choices with Preview buttons)**: `Priya — Warm`, `Ishita — Clear`, `Shreya — Gentle`.
    - **Language (`Auto-detect`, `English`, `Hindi`, `Hinglish`)** & **Reply length (`Short` / `Detailed`)**.
    - **Custom instructions** (e.g., weekly promo offer) with a hardened **Policy Always Wins** guardrail.
    - Settings persist in `localStorage` across refreshes, with a **Reset** button.
@@ -77,7 +77,7 @@ I built the **Manager Dashboard** because the support manager at Aura Skincare i
    ```
    Fill in your keys in `.env.local`:
    - **STT**: `DEEPGRAM_API_KEY` (recommended for Hindi/Hinglish) *or* falls back to `GROQ_API_KEY` (Whisper `whisper-large-v3-turbo`), *or* Chrome Web Speech fallback if neither is set.
-   - **LLM** *(required)*: `GROQ_API_KEY` (fast `llama-3.3-70b-versatile`) *or* `GEMINI_API_KEY` (`gemini-2.5-flash`).
+   - **LLM** *(required)*: `GROQ_API_KEY` (fast `openai/gpt-oss-20b`) *or* `GEMINI_API_KEY` (`gemini-2.5-flash`).
    - **TTS**: `SARVAM_API_KEY` (best natural Indian English, Hindi & Hinglish with native `pace` control) *or* `CARTESIA_API_KEY`, *or* browser `SpeechSynthesis` fallback.
 
 3. **Run the development server**

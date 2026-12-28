@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
       try {
         result = await runGroqLoop({
           apiKey: groqKey,
-          model: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
+          model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
           systemPrompt,
           messages,
           orders: hydratedOrders,
@@ -183,7 +183,8 @@ async function runGroqLoop(params: {
         tools: ARIA_TOOLS,
         tool_choice: "auto",
         temperature: 0.35,
-        max_tokens: 320,
+        max_tokens: 450,
+        ...(params.model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
       }),
       signal: AbortSignal.timeout(18_000),
     });
