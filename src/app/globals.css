@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-cream: #faf8f5;
+  --color-sand: #f2ede6;
+  --color-stone-border: #e5ddd2;
+  --color-ink: #1e2822;
+  --color-ink-muted: #5c6860;
+  --color-sage: #3f6354;
+  --color-sage-dark: #2f4b3f;
+  --color-sage-soft: #e9f0ec;
+  --color-clay: #bf6445;
+  --color-clay-soft: #faece7;
+}
+
+html,
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom warm range slider for Aria speed control */
+input[type="range"].aria-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #dfd7cb;
+  outline: none;
+}
+
+input[type="range"].aria-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #3f6354;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(30, 40, 34, 0.25);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].aria-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].aria-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #3f6354;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(30, 40, 34, 0.25);
+  cursor: pointer;
+}
+
+@keyframes ariaPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.25;
+  }
+}
+
+.aria-pulse {
+  animation: ariaPulse 2s ease-in-out infinite;
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    height: 6px;
+  }
+  50% {
+    height: 22px;
+  }
+}
+
+.aria-wave {
+  animation: waveBar 0.9s ease-in-out infinite;
+}
