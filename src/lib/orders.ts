@@ -9,7 +9,7 @@ export function normalizeOrderId(raw: string | undefined | null): string {
   if (!raw) return "";
   const cleaned = raw
     .toUpperCase()
-    .replace(/\bORDER\b/g, "ORD")
+    .replace(/ORDER/g, "ORD")
     .replace(/\s+/g, "")
     .replace(/_/g, "-");
 
