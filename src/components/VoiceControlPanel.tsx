@@ -28,10 +28,10 @@ export function VoiceControlPanel({
   ttsProvider,
 }: VoiceControlPanelProps) {
   return (
-    <aside className="flex flex-col rounded-2xl border border-stone-border bg-white shadow-[0_1px_2px_rgba(30,40,34,0.04)]">
-      <div className="flex items-center justify-between border-b border-stone-border px-5 py-4">
-        <div>
-          <div className="flex items-center gap-2">
+    <aside className="flex min-w-0 flex-col rounded-2xl border border-stone-border bg-white shadow-[0_2px_10px_rgba(30,40,34,0.045)]">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-stone-border px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold tracking-tight text-ink">Voice Control Panel</h2>
             <span className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sage">
               <span className="h-1.5 w-1.5 rounded-full bg-sage" />
@@ -45,7 +45,7 @@ export function VoiceControlPanel({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex items-center gap-1 rounded-lg border border-stone-border px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-sand hover:text-ink"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-stone-border px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-sand hover:text-ink"
           title="Reset all voice controls to default"
         >
           <RotateCcw className="h-3.5 w-3.5" />
@@ -53,7 +53,7 @@ export function VoiceControlPanel({
         </button>
       </div>
 
-      <div className="space-y-5 p-5">
+      <div className="space-y-5 p-4 sm:p-5">
         {/* Speed Slider */}
         <div>
           <div className="mb-2 flex items-center justify-between">
@@ -144,13 +144,13 @@ export function VoiceControlPanel({
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`h-2 w-2 rounded-full ${
+                        className={`h-2 w-2 shrink-0 rounded-full ${
                           selected ? "bg-sage" : "bg-stone-border"
                         }`}
                       />
-                      <span className="truncate text-xs font-semibold text-ink">{voice.label}</span>
+                      <span className="text-xs font-semibold text-ink">{voice.label}</span>
                     </div>
-                    <p className="mt-0.5 truncate pl-3.5 text-[11px] text-ink-muted">
+                    <p className="mt-0.5 pl-3.5 text-[11px] leading-snug text-ink-muted">
                       {voice.style}
                     </p>
                   </div>
@@ -217,13 +217,16 @@ export function VoiceControlPanel({
                   key={len}
                   type="button"
                   onClick={() => onChange({ replyLength: len })}
-                  className={`rounded-lg px-2 py-1.5 text-xs font-medium transition ${
+                  className={`rounded-lg px-2 py-2 text-xs font-medium transition ${
                     active
                       ? "bg-white text-ink shadow-sm ring-1 ring-stone-border/80"
                       : "text-ink-muted hover:text-ink"
                   }`}
                 >
-                  {len === "Short" ? "Short (1–2 lines)" : "Detailed (3–4 lines)"}
+                  <span className="block font-semibold">{len}</span>
+                  <span className="block text-[10px] font-normal text-ink-muted">
+                    {len === "Short" ? "1–2 lines" : "3–4 lines"}
+                  </span>
                 </button>
               );
             })}
@@ -246,7 +249,7 @@ export function VoiceControlPanel({
             value={settings.customInstructions}
             onChange={(e) => onChange({ customInstructions: e.target.value })}
             placeholder="e.g., Tell customers about this week's offer, 10% off orders above ₹999."
-            className="w-full resize-none rounded-xl border border-stone-border bg-cream/60 px-3 py-2 text-xs text-ink placeholder:text-ink-muted/70 focus:border-sage focus:bg-white focus:outline-none focus:ring-2 focus:ring-sage/15"
+            className="w-full resize-none rounded-xl border border-stone-border bg-cream/60 px-3 py-2 text-base text-ink placeholder:text-ink-muted/70 focus:border-sage focus:bg-white focus:outline-none focus:ring-2 focus:ring-sage/15 sm:text-xs"
           />
           <div className="mt-2 flex items-start gap-2 rounded-lg bg-sage-soft/60 px-2.5 py-2 text-[11px] leading-snug text-sage-dark">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage" />

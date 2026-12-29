@@ -47,8 +47,8 @@ export function CallRecordView({ call, onClose }: CallRecordViewProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-stone-border bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-border px-5 py-4">
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-stone-border bg-white shadow-[0_2px_10px_rgba(30,40,34,0.045)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-border px-4 py-3.5 sm:px-5 sm:py-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-mono text-sm font-bold text-ink">{call.record.call_id}</h3>
@@ -100,7 +100,7 @@ export function CallRecordView({ call, onClose }: CallRecordViewProps) {
         </div>
       </div>
 
-      <div className="space-y-5 p-5">
+      <div className="space-y-5 p-4 sm:p-5">
         {/* Human Handoff Banner if triggered */}
         {call.handoff && (
           <div className="rounded-xl border border-clay/30 bg-clay-soft p-4">
@@ -178,11 +178,11 @@ export function CallRecordView({ call, onClose }: CallRecordViewProps) {
 
         {/* Summary & Structured JSON */}
         {showJson && (
-          <div className="rounded-xl border border-stone-border bg-[#1e2621] p-4 text-[#e9efe9]">
+          <div className="min-w-0 rounded-xl border border-stone-border bg-[#1e2621] p-3.5 text-[#e9efe9] sm:p-4">
             <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[#9db0a4]">
               Structured Call Record JSON
             </div>
-            <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed">{jsonString}</pre>
+            <pre className="aria-scroll max-w-full overflow-x-auto font-mono text-[11px] leading-relaxed">{jsonString}</pre>
           </div>
         )}
 
@@ -210,8 +210,8 @@ export function CallRecordView({ call, onClose }: CallRecordViewProps) {
                     </span>
                   </div>
                   <div className="mt-1.5 grid gap-1 font-mono text-[11px] text-ink-muted sm:grid-cols-2">
-                    <div className="truncate">args: {JSON.stringify(tc.args)}</div>
-                    <div className="truncate text-ink">
+                    <div className="break-all">args: {JSON.stringify(tc.args)}</div>
+                    <div className="break-words text-ink">
                       result: {String(tc.result.code ?? tc.result.ok ?? "ok")}
                     </div>
                   </div>
@@ -227,7 +227,7 @@ export function CallRecordView({ call, onClose }: CallRecordViewProps) {
             <Clock className="h-3.5 w-3.5 text-sage" />
             Transcript ({call.transcript.length} messages)
           </h4>
-          <div className="max-h-80 space-y-2 overflow-y-auto rounded-xl border border-stone-border bg-cream/40 p-3">
+          <div className="aria-scroll max-h-80 space-y-2 overflow-y-auto rounded-xl border border-stone-border bg-cream/40 p-3">
             {call.transcript.length === 0 ? (
               <p className="text-xs text-ink-muted">No transcript lines captured.</p>
             ) : (
@@ -236,11 +236,11 @@ export function CallRecordView({ call, onClose }: CallRecordViewProps) {
                   key={entry.id}
                   className={`rounded-xl px-3 py-2 text-xs ${
                     entry.role === "aria"
-                      ? "bg-white border border-stone-border/80 mr-6"
-                      : "bg-sage-soft ml-6 text-ink"
+                      ? "mr-2 border border-stone-border/80 bg-white sm:mr-6"
+                      : "ml-2 bg-sage-soft text-ink sm:ml-6"
                   }`}
                 >
-                  <div className="mb-0.5 flex items-center justify-between gap-2 text-[10px] font-medium text-ink-muted">
+                  <div className="mb-0.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] font-medium text-ink-muted">
                     <span className={entry.role === "aria" ? "font-semibold text-sage-dark" : "font-semibold text-ink"}>
                       {entry.role === "aria" ? "Aria" : "Customer"}
                       {entry.interrupted ? " · interrupted" : ""}
@@ -250,7 +250,7 @@ export function CallRecordView({ call, onClose }: CallRecordViewProps) {
                       {entry.responseTimeMs ? ` · ${(entry.responseTimeMs / 1000).toFixed(2)}s` : ""}
                     </span>
                   </div>
-                  <p className="leading-relaxed text-ink">{entry.text}</p>
+                  <p className="break-words leading-relaxed text-ink">{entry.text}</p>
                 </div>
               ))
             )}

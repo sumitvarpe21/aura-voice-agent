@@ -133,57 +133,71 @@ export function AriaWorkspace() {
   };
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen w-full overflow-x-clip">
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-20 border-b border-stone-border bg-cream/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage text-white shadow-sm">
-              <Sparkles className="h-4.5 w-4.5" />
-            </div>
-            <div>
-              <div className="flex items-baseline gap-2">
-                <span className="font-serif text-lg font-semibold tracking-tight text-ink">
-                  Aura Skincare
-                </span>
-                <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sage">
-                  Aria Voice Agent
-                </span>
+      <header className="sticky top-0 z-20 border-b border-stone-border/90 bg-cream/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sage to-sage-dark text-white shadow-sm">
+                <Sparkles className="h-4.5 w-4.5" />
               </div>
-              <p className="text-[11px] text-ink-muted">
-                Real-time customer support · English, Hindi &amp; Hinglish
-              </p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="font-serif text-lg font-semibold leading-tight tracking-tight text-ink">
+                    Aura Skincare
+                  </span>
+                  <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sage">
+                    Aria
+                  </span>
+                </div>
+                <p className="truncate text-[11px] text-ink-muted">
+                  AI voice support · English, Hindi &amp; Hinglish
+                </p>
+              </div>
             </div>
+
+            {/* Compact mobile/tablet status indicator */}
+            {agent.health && (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-stone-border bg-white px-2.5 py-1 text-[10px] font-medium text-ink-muted lg:hidden">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    agent.health.llm === "unconfigured" ? "bg-clay" : "bg-sage"
+                  }`}
+                />
+                {agent.health.llm === "unconfigured" ? "Setup needed" : "Online"}
+              </span>
+            )}
           </div>
 
-          {/* Primary Navigation */}
-          <nav className="flex items-center gap-1 rounded-xl border border-stone-border bg-white p-1">
+          {/* Primary Navigation (full-width 3-col on mobile, compact inline on desktop) */}
+          <nav className="grid w-full grid-cols-3 gap-1 rounded-xl border border-stone-border bg-white/95 p-1 shadow-[0_1px_2px_rgba(30,40,34,0.03)] lg:flex lg:w-auto lg:items-center">
             <button
               type="button"
               onClick={() => setActiveTab("call")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium whitespace-nowrap transition sm:px-3.5 sm:py-1.5 ${
                 activeTab === "call"
                   ? "bg-sage text-white shadow-sm"
                   : "text-ink-muted hover:bg-sand hover:text-ink"
               }`}
             >
-              <Radio className="h-3.5 w-3.5" />
-              Live Call
+              <Radio className="h-3.5 w-3.5 shrink-0" />
+              <span>Live Call</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("history")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium whitespace-nowrap transition sm:px-3.5 sm:py-1.5 ${
                 activeTab === "history"
                   ? "bg-sage text-white shadow-sm"
                   : "text-ink-muted hover:bg-sand hover:text-ink"
               }`}
             >
-              <History className="h-3.5 w-3.5" />
-              History
+              <History className="h-3.5 w-3.5 shrink-0" />
+              <span>History</span>
               {agent.callHistory.length > 0 && (
                 <span
-                  className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
+                  className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none ${
                     activeTab === "history"
                       ? "bg-white/20 text-white"
                       : "bg-sand text-ink-muted"
@@ -196,18 +210,19 @@ export function AriaWorkspace() {
             <button
               type="button"
               onClick={() => setActiveTab("dashboard")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium whitespace-nowrap transition sm:px-3.5 sm:py-1.5 ${
                 activeTab === "dashboard"
                   ? "bg-sage text-white shadow-sm"
                   : "text-ink-muted hover:bg-sand hover:text-ink"
               }`}
             >
-              <BarChart3 className="h-3.5 w-3.5" />
-              Manager Dashboard
+              <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden">Dashboard</span>
+              <span className="hidden sm:inline">Manager Dashboard</span>
             </button>
           </nav>
 
-          {/* Subtle Provider Status Pills */}
+          {/* Subtle Provider Status Pills (desktop) */}
           {agent.health && (
             <div className="hidden items-center gap-1.5 text-[10px] font-medium xl:flex">
               <span className="rounded-md border border-stone-border bg-white px-2 py-1 text-ink-muted">
@@ -231,7 +246,7 @@ export function AriaWorkspace() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6">
         {/* Global Error / Warning Banners */}
         {agent.error && (
           <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-clay/30 bg-clay-soft px-4 py-3 text-xs text-ink">
@@ -271,14 +286,14 @@ export function AriaWorkspace() {
         )}
 
         {activeTab === "call" && (
-          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+          <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_370px]">
             {/* Left Main Column: Call Stage + Live Transcript + Post-Call Record + Test Helper */}
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
               {/* Call Stage Card */}
-              <section className="overflow-hidden rounded-2xl border border-stone-border bg-white shadow-[0_1px_2px_rgba(30,40,34,0.04)]">
+              <section className="overflow-hidden rounded-2xl border border-stone-border bg-white shadow-[0_2px_10px_rgba(30,40,34,0.045)]">
                 {/* Status Strip & Controls */}
-                <div className="flex flex-col items-center justify-between gap-6 bg-gradient-to-b from-cream/80 to-white px-6 py-7 sm:flex-row">
-                  <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+                <div className="flex flex-col items-stretch justify-between gap-5 bg-gradient-to-b from-cream/90 to-white px-4 py-5 sm:flex-row sm:items-center sm:px-6 sm:py-7">
+                  <div className="flex min-w-0 flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
                     {/* Interactive Voice Orb */}
                     <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
                       {callActive && (
@@ -359,12 +374,12 @@ export function AriaWorkspace() {
                   </div>
 
                   {/* Start / End Call Button */}
-                  <div className="shrink-0">
+                  <div className="w-full shrink-0 sm:w-auto">
                     {!callActive ? (
                       <button
                         type="button"
                         onClick={agent.startCall}
-                        className="inline-flex items-center gap-2 rounded-xl bg-sage px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sage-dark active:scale-[0.98]"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-sage to-sage-dark px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.98] sm:w-auto"
                       >
                         <Phone className="h-4 w-4" />
                         Start Call
@@ -373,7 +388,7 @@ export function AriaWorkspace() {
                       <button
                         type="button"
                         onClick={() => agent.endCall(false)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-clay px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-clay/90 active:scale-[0.98]"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-clay px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-clay/90 active:scale-[0.98] sm:w-auto"
                       >
                         <PhoneOff className="h-4 w-4" />
                         End Call
@@ -422,11 +437,11 @@ export function AriaWorkspace() {
 
                 {/* Live Transcript View */}
                 <div className="border-t border-stone-border">
-                  <div className="flex items-center justify-between bg-cream/60 px-5 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-cream/60 px-4 py-2.5 sm:px-5">
                     <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
                       Live Transcript
                     </span>
-                    <div className="flex items-center gap-3 text-[11px] text-ink-muted">
+                    <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-ink-muted">
                       {agent.toolCalls.length > 0 && (
                         <span className="inline-flex items-center gap-1 font-medium text-sage-dark">
                           <Wrench className="h-3 w-3" />
@@ -441,10 +456,10 @@ export function AriaWorkspace() {
                     </div>
                   </div>
 
-                  <div className="h-72 space-y-3 overflow-y-auto px-5 py-4">
+                  <div className="aria-scroll h-[280px] space-y-3 overflow-y-auto px-4 py-4 sm:h-80 sm:px-5">
                     {agent.transcript.length === 0 ? (
                       <div className="flex h-full flex-col items-center justify-center text-center">
-                        <p className="text-xs font-medium text-ink-muted">
+                        <p className="max-w-sm text-xs font-medium text-ink-muted">
                           Your live conversation will appear here with per-reply response times.
                         </p>
                         <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[11px] text-ink-muted">
@@ -463,39 +478,43 @@ export function AriaWorkspace() {
                       agent.transcript.map((entry: TranscriptEntry) => (
                         <div
                           key={entry.id}
-                          className={`flex flex-col ${
+                          className={`flex min-w-0 flex-col ${
                             entry.role === "customer" ? "items-end" : "items-start"
                           }`}
                         >
                           <div
-                            className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${
+                            className={`max-w-[92%] break-words rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:max-w-[85%] sm:px-4 ${
                               entry.role === "aria"
-                                ? "rounded-tl-sm border border-stone-border bg-cream/70 text-ink"
+                                ? "rounded-tl-sm border border-stone-border bg-cream/75 text-ink"
                                 : "rounded-tr-sm bg-sage text-white"
                             }`}
                           >
-                            <p>{entry.text}</p>
+                            <p className="whitespace-pre-wrap break-words">{entry.text}</p>
                             {entry.toolCalls && entry.toolCalls.length > 0 && (
                               <div className="mt-2 flex flex-wrap gap-1.5">
                                 {entry.toolCalls.map((tc) => (
                                   <span
                                     key={tc.id}
-                                    className="inline-flex items-center gap-1 rounded-md border border-sage/25 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-sage-dark"
+                                    className="inline-flex max-w-full items-center gap-1 break-all rounded-md border border-sage/25 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-sage-dark"
                                   >
-                                    <Wrench className="h-2.5 w-2.5" />
+                                    <Wrench className="h-2.5 w-2.5 shrink-0" />
                                     {tc.tool}: {String(tc.result.code ?? (tc.result.ok ? "ok" : "err"))}
                                   </span>
                                 ))}
                               </div>
                             )}
                           </div>
-                          <div className="mt-1 flex items-center gap-2 px-1 text-[10px] text-ink-muted">
+                          <div
+                            className={`mt-1 flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[10px] text-ink-muted ${
+                              entry.role === "customer" ? "justify-end" : "justify-start"
+                            }`}
+                          >
                             <span className="font-semibold">
                               {entry.role === "aria" ? "Aria" : "You"}
                             </span>
                             <span className="font-mono">{formatTime(entry.timestamp)}</span>
                             {entry.interrupted && (
-                              <span className="rounded bg-clay-soft px-1.5 py-0.2 font-medium text-clay">
+                              <span className="rounded bg-clay-soft px-1.5 py-0.5 font-medium text-clay">
                                 interrupted
                               </span>
                             )}
@@ -506,7 +525,7 @@ export function AriaWorkspace() {
                             )}
                             {typeof entry.responseTimeMs === "number" && (
                               <span
-                                className={`rounded border px-1.5 py-0.2 font-mono font-semibold ${latencyBadgeClass(
+                                className={`rounded border px-1.5 py-0.5 font-mono font-semibold ${latencyBadgeClass(
                                   entry.responseTimeMs
                                 )}`}
                                 title={`STT: ${entry.sttMs ?? 0}ms · LLM: ${entry.llmMs ?? 0}ms · TTS: ${entry.ttsMs ?? 0}ms`}
@@ -521,23 +540,23 @@ export function AriaWorkspace() {
                     <div ref={transcriptEndRef} />
                   </div>
 
-                  {/* Subtle optional typed turn input while on an active call */}
+                  {/* Subtle optional typed turn input while on an active call (16px on mobile prevents iOS zoom) */}
                   {callActive && (
                     <form
                       onSubmit={handleSendText}
-                      className="flex items-center gap-2 border-t border-stone-border bg-cream/40 px-4 py-2.5"
+                      className="flex items-center gap-2 border-t border-stone-border bg-cream/40 px-3 py-2.5 sm:px-4"
                     >
                       <input
                         type="text"
                         value={textInput}
                         onChange={(e) => setTextInput(e.target.value)}
-                        placeholder="Optional: type a turn to test silently (still uses live voice settings & tools)..."
-                        className="flex-1 rounded-lg border border-stone-border bg-white px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/70 focus:border-sage focus:outline-none"
+                        placeholder="Optional: type a turn to test silently..."
+                        className="min-w-0 flex-1 rounded-lg border border-stone-border bg-white px-3 py-2 text-base text-ink placeholder:text-ink-muted/70 focus:border-sage focus:outline-none sm:py-1.5 sm:text-xs"
                       />
                       <button
                         type="submit"
                         disabled={!textInput.trim()}
-                        className="inline-flex items-center gap-1 rounded-lg bg-sage px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sage-dark disabled:opacity-40"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-sage px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-sage-dark disabled:opacity-40 sm:py-1.5"
                       >
                         <Send className="h-3.5 w-3.5" />
                         Send
@@ -557,7 +576,7 @@ export function AriaWorkspace() {
             </div>
 
             {/* Right Sticky Sidebar: Voice Control Panel */}
-            <div className="lg:sticky lg:top-[76px] lg:self-start">
+            <div className="min-w-0 lg:sticky lg:top-[84px] lg:self-start">
               <VoiceControlPanel
                 settings={agent.settings}
                 onChange={agent.updateSettings}

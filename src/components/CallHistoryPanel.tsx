@@ -68,7 +68,7 @@ export function CallHistoryPanel({
       </div>
 
       {calls.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-stone-border bg-white p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-stone-border bg-white p-8 text-center sm:p-12">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-soft text-sage">
             <History className="h-6 w-6" />
           </div>
@@ -86,9 +86,9 @@ export function CallHistoryPanel({
           </button>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[340px_1fr]">
+        <div className="grid min-w-0 gap-5 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
           {/* Call List */}
-          <div className="flex flex-col rounded-2xl border border-stone-border bg-white">
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-border bg-white shadow-[0_2px_10px_rgba(30,40,34,0.04)]">
             <div className="border-b border-stone-border p-3">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-ink-muted" />
@@ -97,12 +97,12 @@ export function CallHistoryPanel({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search call ID, order, intent..."
-                  className="w-full rounded-lg border border-stone-border bg-cream/60 py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-muted focus:border-sage focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-stone-border bg-cream/60 py-2 pl-8 pr-3 text-base text-ink placeholder:text-ink-muted focus:border-sage focus:bg-white focus:outline-none sm:py-1.5 sm:text-xs"
                 />
               </div>
             </div>
 
-            <div className="max-h-[600px] divide-y divide-stone-border/70 overflow-y-auto">
+            <div className="aria-scroll max-h-[420px] divide-y divide-stone-border/70 overflow-y-auto lg:max-h-[600px]">
               {filtered.map((call) => {
                 const active = selectedCall?.record.call_id === call.record.call_id;
                 return (
@@ -153,7 +153,7 @@ export function CallHistoryPanel({
           </div>
 
           {/* Detail View */}
-          <div>{selectedCall && <CallRecordView call={selectedCall} />}</div>
+          <div className="min-w-0">{selectedCall && <CallRecordView call={selectedCall} />}</div>
         </div>
       )}
     </div>

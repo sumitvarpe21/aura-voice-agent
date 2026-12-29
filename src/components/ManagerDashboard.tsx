@@ -27,7 +27,7 @@ export function ManagerDashboard({
 
   if (calls.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-stone-border bg-white p-12 text-center">
+      <div className="rounded-2xl border border-dashed border-stone-border bg-white p-8 text-center sm:p-12">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-soft text-sage">
           <BarChart3 className="h-6 w-6" />
         </div>
@@ -63,8 +63,8 @@ export function ManagerDashboard({
       </div>
 
       {/* KPI Row */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-stone-border bg-white p-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="min-w-0 rounded-2xl border border-stone-border bg-white p-4 shadow-[0_2px_10px_rgba(30,40,34,0.035)] sm:p-5">
           <div className="flex items-center justify-between text-xs text-ink-muted">
             <span>Calls Handled</span>
             <PhoneCall className="h-4 w-4 text-sage" />
@@ -75,7 +75,7 @@ export function ManagerDashboard({
           <div className="mt-1 text-[11px] text-ink-muted">All stored sessions</div>
         </div>
 
-        <div className="rounded-2xl border border-stone-border bg-white p-5">
+        <div className="min-w-0 rounded-2xl border border-stone-border bg-white p-4 shadow-[0_2px_10px_rgba(30,40,34,0.035)] sm:p-5">
           <div className="flex items-center justify-between text-xs text-ink-muted">
             <span>Share Resolved</span>
             <CheckCircle2 className="h-4 w-4 text-sage" />
@@ -88,7 +88,7 @@ export function ManagerDashboard({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-stone-border bg-white p-5">
+        <div className="min-w-0 rounded-2xl border border-stone-border bg-white p-4 shadow-[0_2px_10px_rgba(30,40,34,0.035)] sm:p-5">
           <div className="flex items-center justify-between text-xs text-ink-muted">
             <span>Needs Follow-Up</span>
             <AlertTriangle className="h-4 w-4 text-clay" />
@@ -101,7 +101,7 @@ export function ManagerDashboard({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-stone-border bg-white p-5">
+        <div className="min-w-0 rounded-2xl border border-stone-border bg-white p-4 shadow-[0_2px_10px_rgba(30,40,34,0.035)] sm:p-5">
           <div className="flex items-center justify-between text-xs text-ink-muted">
             <span>Avg Reply Latency</span>
             <Gauge className="h-4 w-4 text-sage" />
@@ -116,9 +116,9 @@ export function ManagerDashboard({
       </div>
 
       {/* Main Analytics Grid */}
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:gap-5 lg:grid-cols-2">
         {/* Top Call Reasons */}
-        <div className="rounded-2xl border border-stone-border bg-white p-5">
+        <div className="min-w-0 rounded-2xl border border-stone-border bg-white p-4 shadow-[0_2px_10px_rgba(30,40,34,0.035)] sm:p-5">
           <h3 className="text-sm font-semibold text-ink">Top Call Reasons</h3>
           <p className="mt-0.5 text-xs text-ink-muted">Distribution of detected customer intents</p>
           <div className="mt-4 space-y-3">
@@ -186,7 +186,7 @@ export function ManagerDashboard({
       </div>
 
       {/* Actionable Follow-up Queue */}
-      <div className="rounded-2xl border border-stone-border bg-white p-5">
+      <div className="min-w-0 rounded-2xl border border-stone-border bg-white p-4 shadow-[0_2px_10px_rgba(30,40,34,0.035)] sm:p-5">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-semibold text-ink">Calls Needing Follow-Up</h3>
