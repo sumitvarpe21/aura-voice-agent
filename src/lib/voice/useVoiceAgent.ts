@@ -26,8 +26,8 @@ const STORAGE_KEYS = {
 
 const SILENCE_CHECK_IN_MS = 10_000;
 const SILENCE_END_CALL_MS = 10_000;
-const END_OF_SPEECH_HANGOVER_MS = 850;
-const MIN_UTTERANCE_MS = 280;
+const END_OF_SPEECH_HANGOVER_MS = 550;
+const MIN_UTTERANCE_MS = 260;
 const MAX_UTTERANCE_MS = 22_000;
 
 interface BrowserSpeechRecognitionEvent {
@@ -368,10 +368,12 @@ export function useVoiceAgent() {
 
           if (res.ok) {
             const ttsProvider = res.headers.get("X-TTS-Provider") || "tts";
-            const blob = await res.blob();
-            const ttsMs = Date.now() - start;
+            const contentType = res.headers.get("Content-Type") || "audio/mpeg";
+            let ttsMs = Date.now() - start;
 
-            await playAudioBlob(blob, options?.isPreview ? 1.0 : 1.0);
+            await playTtsResponse(res, contentType, () => {
+              ttsMs = Date.now() - start;
+            });
             return { ttsMs, provider: ttsProvider };
           }
 
@@ -398,6 +400,132 @@ export function useVoiceAgent() {
     },
     []
   );
+
+  /**
+   * Streams MP3 chunks directly into MediaSource so Aria starts speaking on the
+   * VERY FIRST chunk (~440ms TTFB) instead of waiting for the full audio file.
+   * Falls back cleanly to blob playback for WAV or browsers without MSE audio/mpeg.
+   */
+  const playTtsResponse = (
+    res: Response,
+    contentType: string,
+    onFirstAudio?: () => void
+  ): Promise<void> => {
+    const canStreamMse =
+      typeof window !== "undefined" &&
+      "MediaSource" in window &&
+      contentType.includes("mpeg") &&
+      res.body !== null &&
+      MediaSource.isTypeSupported("audio/mpeg");
+
+    if (!canStreamMse) {
+      return res.blob().then((blob) => {
+        onFirstAudio?.();
+        return playAudioBlob(blob, 1.0);
+      });
+    }
+
+    return new Promise((resolve) => {
+      const mediaSource = new MediaSource();
+      const url = URL.createObjectURL(mediaSource);
+      activeAudioUrlRef.current = url;
+      const audio = new Audio(url);
+      audio.playbackRate = 1.0;
+      activeAudioRef.current = audio;
+
+      let settled = false;
+      let firedFirstAudio = false;
+      let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (reader) {
+          reader.cancel().catch(() => {});
+          reader = null;
+        }
+        if (activeAudioUrlRef.current === url) {
+          URL.revokeObjectURL(url);
+          activeAudioUrlRef.current = null;
+        }
+        if (activeAudioRef.current === audio) {
+          activeAudioRef.current = null;
+        }
+        lastAriaSpeechEndRef.current = Date.now();
+        resolve();
+      };
+
+      audio.onended = finish;
+      audio.onerror = finish;
+
+      mediaSource.addEventListener(
+        "sourceopen",
+        async () => {
+          let sourceBuffer: SourceBuffer;
+          try {
+            sourceBuffer = mediaSource.addSourceBuffer("audio/mpeg");
+          } catch {
+            finish();
+            return;
+          }
+
+          const queue: Uint8Array[] = [];
+          let streamDone = false;
+
+          const pump = () => {
+            if (settled || sourceBuffer.updating) return;
+            if (queue.length > 0) {
+              const nextChunk = queue.shift()!;
+              try {
+                sourceBuffer.appendBuffer(new Uint8Array(nextChunk));
+                if (!firedFirstAudio) {
+                  firedFirstAudio = true;
+                  onFirstAudio?.();
+                  audio.play().catch(finish);
+                }
+              } catch {
+                finish();
+              }
+            } else if (streamDone && mediaSource.readyState === "open") {
+              try {
+                mediaSource.endOfStream();
+              } catch {
+                // ignore
+              }
+            }
+          };
+
+          sourceBuffer.addEventListener("updateend", pump);
+
+          reader = res.body!.getReader();
+          try {
+            while (!settled) {
+              const { value, done } = await reader.read();
+              if (done) {
+                streamDone = true;
+                pump();
+                break;
+              }
+              if (value && value.byteLength > 0) {
+                queue.push(value);
+                pump();
+              }
+            }
+          } catch {
+            // Aborted due to barge-in or hangup
+            if (mediaSource.readyState === "open") {
+              try {
+                mediaSource.endOfStream();
+              } catch {
+                // ignore
+              }
+            }
+          }
+        },
+        { once: true }
+      );
+    });
+  };
 
   const playAudioBlob = (blob: Blob, playbackRate = 1.0): Promise<void> => {
     return new Promise((resolve) => {
@@ -615,16 +743,36 @@ export function useVoiceAgent() {
           { role: "assistant", content: data.reply },
         ];
 
-        // Start synthesizing TTS while measuring end-of-speech -> first audio start latency
+        // Stream TTS immediately — Aria starts speaking on the VERY FIRST chunk (~440ms TTFB)
         setCallStatus("speaking");
         callStatusRef.current = "speaking";
 
         const ttsStart = Date.now();
         let ttsMs = 0;
+        let recordedEntry = false;
 
-        // Fetch TTS first to accurately report time until Aria starts speaking
+        const recordAriaReply = (firstAudioTtsMs: number) => {
+          if (recordedEntry || !callActiveRef.current) return;
+          recordedEntry = true;
+          ttsMs = firstAudioTtsMs;
+          const responseTimeMs = Date.now() - overallStart;
+          appendTranscript({
+            id: `aria_${Date.now()}`,
+            role: "aria",
+            text: data.reply,
+            timestamp: new Date().toISOString(),
+            responseTimeMs,
+            sttMs: sttMs > 0 ? sttMs : undefined,
+            llmMs: data.llmMs,
+            ttsMs: ttsMs > 0 ? ttsMs : undefined,
+            toolCalls: data.toolCalls.length > 0 ? data.toolCalls : undefined,
+            toneUsed: currentSettings.tone,
+            speedUsed: currentSettings.speed,
+          });
+        };
+
         const useBrowserDirectly = healthRef.current?.tts === "browser";
-        let audioBlob: Blob | null = null;
+        let usedServerTts = false;
         if (!useBrowserDirectly) {
           try {
             const ttsRes = await fetch("/api/tts", {
@@ -639,8 +787,12 @@ export function useVoiceAgent() {
               signal: controller.signal,
             });
             if (ttsRes.ok) {
-              audioBlob = await ttsRes.blob();
-              ttsMs = Date.now() - ttsStart;
+              usedServerTts = true;
+              const contentType = ttsRes.headers.get("Content-Type") || "audio/mpeg";
+              isProcessingTurnRef.current = false;
+              await playTtsResponse(ttsRes, contentType, () => {
+                recordAriaReply(Date.now() - ttsStart);
+              });
             } else if (ttsRes.status === 503) {
               setWarning("Server TTS key not set — using browser voice fallback.");
             }
@@ -658,32 +810,17 @@ export function useVoiceAgent() {
           return;
         }
 
-        const responseTimeMs = Date.now() - overallStart;
-        appendTranscript({
-          id: `aria_${Date.now()}`,
-          role: "aria",
-          text: data.reply,
-          timestamp: new Date().toISOString(),
-          responseTimeMs,
-          sttMs: sttMs > 0 ? sttMs : undefined,
-          llmMs: data.llmMs,
-          ttsMs: ttsMs > 0 ? ttsMs : undefined,
-          toolCalls: data.toolCalls.length > 0 ? data.toolCalls : undefined,
-          toneUsed: currentSettings.tone,
-          speedUsed: currentSettings.speed,
-        });
-
-        isProcessingTurnRef.current = false;
-
-        if (audioBlob) {
-          await playAudioBlob(audioBlob, 1.0);
-        } else {
+        if (!usedServerTts) {
+          recordAriaReply(0);
+          isProcessingTurnRef.current = false;
           await speakWithBrowserSynthesis(
             data.reply,
             settingsRef.current.speed,
             data.detectedLanguage,
             settingsRef.current.voiceId
           );
+        } else if (!recordedEntry) {
+          recordAriaReply(Date.now() - ttsStart);
         }
 
         if (callActiveRef.current && callStatusRef.current === "speaking") {
@@ -851,24 +988,26 @@ export function useVoiceAgent() {
     setCallStatus("connecting");
     callStatusRef.current = "connecting";
 
-    // Refresh health status
-    try {
-      const hRes = await fetch("/api/health");
-      if (hRes.ok) {
-        const hData = (await hRes.json()) as ProviderHealth;
-        setHealth(hData);
-        healthRef.current = hData;
-        if (hData.llm === "unconfigured") {
-          setError(
-            "No LLM API key configured on the server. Add GROQ_API_KEY (or GEMINI_API_KEY) to .env.local and restart the server."
-          );
-          setCallStatus("idle");
-          callStatusRef.current = "idle";
-          return;
+    // Reuse already-fetched health status so Start Call opens instantly
+    if (!healthRef.current) {
+      try {
+        const hRes = await fetch("/api/health");
+        if (hRes.ok) {
+          const hData = (await hRes.json()) as ProviderHealth;
+          setHealth(hData);
+          healthRef.current = hData;
         }
+      } catch {
+        // Continue and let call show exact error if needed
       }
-    } catch {
-      // Continue and let call show exact error if needed
+    }
+    if (healthRef.current?.llm === "unconfigured") {
+      setError(
+        "No LLM API key configured on the server. Add GROQ_API_KEY (or GEMINI_API_KEY) to .env.local and restart the server."
+      );
+      setCallStatus("idle");
+      callStatusRef.current = "idle";
+      return;
     }
 
     // Request microphone access with acoustic echo cancellation + noise suppression

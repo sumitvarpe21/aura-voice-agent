@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     const cartesiaKey = process.env.CARTESIA_API_KEY?.trim();
 
     if (sarvamKey) {
-      const audioBuffer = await synthesizeWithSarvam({
+      const { stream, contentType } = await synthesizeStreamWithSarvam({
         apiKey: sarvamKey,
         model: process.env.SARVAM_TTS_MODEL?.trim() || "bulbul:v3",
         text,
@@ -35,12 +35,12 @@ export async function POST(req: NextRequest) {
         language,
       });
 
-      return new NextResponse(new Uint8Array(audioBuffer), {
+      return new NextResponse(stream, {
         status: 200,
         headers: {
-          "Content-Type": "audio/wav",
+          "Content-Type": contentType,
           "Cache-Control": "no-store",
-          "X-TTS-Provider": "sarvam",
+          "X-TTS-Provider": "sarvam-stream",
           "X-TTS-Ms": String(Date.now() - start),
         },
       });
@@ -78,6 +78,57 @@ export async function POST(req: NextRequest) {
     const message = err instanceof Error ? err.message : "Text-to-speech synthesis failed.";
     return NextResponse.json({ error: message, code: "TTS_ERROR" }, { status: 502 });
   }
+}
+
+async function synthesizeStreamWithSarvam(params: {
+  apiKey: string;
+  model: string;
+  text: string;
+  voiceId: string;
+  speed: number;
+  language: "English" | "Hindi" | "Hinglish";
+}): Promise<{ stream: ReadableStream<Uint8Array>; contentType: string }> {
+  const voice = VOICE_OPTIONS.find((v) => v.id === params.voiceId) ?? VOICE_OPTIONS[0];
+  const hasDevanagari = /[\u0900-\u097F]/.test(params.text);
+  const targetLanguageCode =
+    params.language === "Hindi" || hasDevanagari ? "hi-IN" : "en-IN";
+  const clampedPace = Math.max(0.5, Math.min(2.0, Number(params.speed.toFixed(2))));
+
+  // HTTP streaming endpoint returns first MP3 chunk in ~440ms (vs ~2s for full WAV)
+  const streamRes = await fetch("https://api.sarvam.ai/text-to-speech/stream", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-subscription-key": params.apiKey,
+    },
+    body: JSON.stringify({
+      text: params.text.slice(0, 1000),
+      target_language_code: targetLanguageCode,
+      speaker: voice.providerVoiceId,
+      pace: clampedPace,
+      speech_sample_rate: 24000,
+      output_audio_codec: "mp3",
+      model: params.model,
+    }),
+    signal: AbortSignal.timeout(12_000),
+  });
+
+  if (streamRes.ok && streamRes.body) {
+    return {
+      stream: streamRes.body,
+      contentType: streamRes.headers.get("content-type") || "audio/mpeg",
+    };
+  }
+
+  // Fallback to non-streaming WAV if stream endpoint is unavailable
+  const wavBuffer = await synthesizeWithSarvam(params);
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(wavBuffer));
+      controller.close();
+    },
+  });
+  return { stream, contentType: "audio/wav" };
 }
 
 async function synthesizeWithSarvam(params: {

@@ -168,7 +168,7 @@ export const LENGTH_GUIDANCE: Record<ReplyLength, { description: string; promptR
   Short: {
     description: "1–2 crisp sentences for fast phone calls.",
     promptRule:
-      "Keep every reply concise: 1 to 2 short spoken sentences (roughly under 30 words) unless reading out essential verification or order details.",
+      "Keep every reply crisp and fast: 1 to 2 short spoken sentences (ideally under 22 words) unless reading out essential verification or order details.",
   },
   Detailed: {
     description: "3–4 helpful sentences with full policy context.",

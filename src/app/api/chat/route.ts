@@ -351,12 +351,15 @@ async function runGeminiLoop(params: {
   };
 }
 
-/** Remove stray markdown so spoken audio stays clean and natural */
+/** Remove stray markdown & normalize Unicode punctuation so spoken audio flows cleanly */
 function cleanSpokenText(raw: string): string {
   return raw
     .replace(/\*\*(.*?)\*\*/g, "$1")
     .replace(/\*(.*?)\*/g, "$1")
     .replace(/`(.*?)`/g, "$1")
+    .replace(/[\u2010-\u2015]/g, "-")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
     .replace(/^[-•*]\s+/gm, "")
     .replace(/\n{2,}/g, " ")
     .replace(/\s+/g, " ")
