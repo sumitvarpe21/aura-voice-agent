@@ -72,6 +72,7 @@ export function useVoiceAgent() {
   const [micLevel, setMicLevel] = useState<number>(0);
   const [previewingVoiceId, setPreviewingVoiceId] = useState<string | null>(null);
   const [silenceWarningActive, setSilenceWarningActive] = useState(false);
+  const [isTextMode, setIsTextMode] = useState(false);
 
   // Refs for instant access inside audio callbacks (ensures mid-call updates apply immediately!)
   const settingsRef = useRef<VoiceSettings>(settings);
@@ -86,6 +87,7 @@ export function useVoiceAgent() {
   const callIdRef = useRef<string>("");
   const callStartedAtRef = useRef<string>("");
   const callActiveRef = useRef<boolean>(false);
+  const textModeRef = useRef<boolean>(false);
   const callHistoryLengthRef = useRef<number>(0);
 
   // Audio / VAD refs
@@ -771,6 +773,17 @@ export function useVoiceAgent() {
           });
         };
 
+        if (textModeRef.current) {
+          // Text-only fallback mode: skip TTS playback & silence timer so reviewers without a mic can test instantly
+          recordAriaReply(0);
+          isProcessingTurnRef.current = false;
+          if (callActiveRef.current) {
+            setCallStatus("listening");
+            callStatusRef.current = "listening";
+          }
+          return;
+        }
+
         const useBrowserDirectly = healthRef.current?.tts === "browser";
         let usedServerTts = false;
         if (!useBrowserDirectly) {
@@ -980,6 +993,8 @@ export function useVoiceAgent() {
     verifiedOrdersRef.current = new Set();
     silenceStageRef.current = 0;
     setSilenceWarningActive(false);
+    textModeRef.current = false;
+    setIsTextMode(false);
 
     const nextNumber = callHistoryLengthRef.current + 1;
     callIdRef.current = `CALL-${String(nextNumber).padStart(4, "0")}`;
@@ -1175,12 +1190,12 @@ export function useVoiceAgent() {
         : settingsRef.current.language;
     const greeting =
       lang === "Hindi"
-        ? "नमस्ते! मैं Aura Skincare से Aria बोल रही हूँ। आज मैं आपकी क्या मदद कर सकती हूँ?"
+        ? "नमस्ते! मैं Aura Skincare की AI assistant, Aria हूँ। आज मैं आपकी क्या मदद कर सकती हूँ?"
         : lang === "Hinglish"
-          ? "Hi! Main Aria hoon Aura Skincare se. Aaj main aapki order mein kya help kar sakti hoon?"
+          ? "Hi! Main Aria hoon, Aura Skincare ki AI assistant. Aaj main aapke order mein kya help kar sakti hoon?"
           : settingsRef.current.tone === "Formal"
-            ? "Good day, thank you for calling Aura Skincare. This is Aria speaking. How may I assist you today?"
-            : "Hi! I'm Aria from Aura Skincare. How can I help with your order today?";
+            ? "Good day, thank you for calling Aura Skincare. This is Aria, your AI assistant. How may I assist you today?"
+            : "Hi! I'm Aria, the AI assistant for Aura Skincare. How can I help with your order today?";
 
     conversationRef.current = [{ role: "assistant", content: greeting }];
     setCallStatus("speaking");
@@ -1215,6 +1230,8 @@ export function useVoiceAgent() {
     async (endedBySilence = false) => {
       if (!callActiveRef.current && callStatusRef.current === "idle") return;
       callActiveRef.current = false;
+      textModeRef.current = false;
+      setIsTextMode(false);
       teardownAudioPipeline();
       setCallStatus("ended");
       callStatusRef.current = "ended";
@@ -1309,11 +1326,39 @@ export function useVoiceAgent() {
 
   const sendTextTurn = useCallback(
     async (text: string) => {
-      if (!callActiveRef.current || !text.trim()) return;
+      const cleaned = text.trim();
+      if (!cleaned) return;
+
+      // Auto-start a lightweight text-only session (no mic permission required!)
+      if (!callActiveRef.current) {
+        setError(null);
+        setWarning(null);
+        setLastCompletedCall(null);
+        setTranscript([]);
+        setToolCalls([]);
+        setHandoff(null);
+        transcriptRef.current = [];
+        toolCallsRef.current = [];
+        handoffRef.current = null;
+        conversationRef.current = [];
+        verifiedOrdersRef.current = new Set();
+        silenceStageRef.current = 0;
+        setSilenceWarningActive(false);
+
+        const nextNumber = callHistoryLengthRef.current + 1;
+        callIdRef.current = `CALL-${String(nextNumber).padStart(4, "0")}`;
+        callStartedAtRef.current = new Date().toISOString();
+        callActiveRef.current = true;
+        textModeRef.current = true;
+        setIsTextMode(true);
+        setCallStatus("listening");
+        callStatusRef.current = "listening";
+      }
+
       if (callStatusRef.current === "speaking") {
         stopActivePlayback(true);
       }
-      await processUserUtterance(text.trim(), 0, Date.now());
+      await processUserUtterance(cleaned, 0, Date.now());
     },
     [processUserUtterance, stopActivePlayback]
   );
@@ -1360,6 +1405,7 @@ export function useVoiceAgent() {
     micLevel,
     previewingVoiceId,
     silenceWarningActive,
+    isTextMode,
     startCall,
     endCall,
     sendTextTurn,

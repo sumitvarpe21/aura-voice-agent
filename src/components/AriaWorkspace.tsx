@@ -142,9 +142,13 @@ export function AriaWorkspace() {
   const handleSendText = async (e: React.FormEvent) => {
     e.preventDefault();
     const val = textInput.trim();
-    if (!val || !callActive) return;
+    if (!val) return;
     setTextInput("");
     await agent.sendTextTurn(val);
+  };
+
+  const handleSamplePrompt = async (prompt: string) => {
+    await agent.sendTextTurn(prompt);
   };
 
   const handleLoadSamples = () => {
@@ -370,9 +374,17 @@ export function AriaWorkspace() {
                         </span>
                       </div>
                       <h1 className="mt-2 font-serif text-xl font-semibold tracking-tight text-ink">
-                        {callActive ? "Speaking with Aria" : "Talk to Aria — Aura Skincare"}
+                        {callActive
+                          ? agent.isTextMode
+                            ? "Chatting with Aria (text mode)"
+                            : "Speaking with Aria"
+                          : "Talk to Aria — Aura Skincare"}
                       </h1>
-                      <p className="mt-0.5 text-xs text-ink-muted">{meta.sub}</p>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        {callActive && agent.isTextMode
+                          ? "Using the same AI assistant, policies & order actions — no microphone needed"
+                          : meta.sub}
+                      </p>
                       {agent.silenceWarningActive && callActive && (
                         <p className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
                           <Clock className="h-3 w-3" />
@@ -400,7 +412,7 @@ export function AriaWorkspace() {
                         className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-clay px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-clay/90 active:scale-[0.98] sm:w-auto"
                       >
                         <PhoneOff className="h-4 w-4" />
-                        End Call
+                        {agent.isTextMode ? "End Chat" : "End Call"}
                       </button>
                     )}
                   </div>
@@ -472,18 +484,23 @@ export function AriaWorkspace() {
                     {agent.transcript.length === 0 ? (
                       <div className="flex h-full flex-col items-center justify-center text-center">
                         <p className="max-w-sm text-xs font-medium text-ink-muted">
-                          Your live conversation will appear here with per-reply response times.
+                          Click <strong>Start Call</strong> to speak, or tap a sample prompt below to test immediately without a microphone.
                         </p>
-                        <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[11px] text-ink-muted">
-                          <span className="rounded-full border border-stone-border bg-cream px-2.5 py-1">
-                            &ldquo;Where is ORD-101?&rdquo;
-                          </span>
-                          <span className="rounded-full border border-stone-border bg-cream px-2.5 py-1">
-                            &ldquo;Mera order ORD-103 cancel karna hai&rdquo;
-                          </span>
-                          <span className="rounded-full border border-stone-border bg-cream px-2.5 py-1">
-                            &ldquo;मेरा Rose Toner टूटा हुआ आया&rdquo;
-                          </span>
+                        <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[11px]">
+                          {[
+                            "Where is ORD-101?",
+                            "Mera order ORD-103 cancel karna hai",
+                            "मेरा Rose Toner टूटा हुआ आया",
+                          ].map((prompt) => (
+                            <button
+                              key={prompt}
+                              type="button"
+                              onClick={() => handleSamplePrompt(prompt)}
+                              className="cursor-pointer rounded-full border border-stone-border bg-cream px-3 py-1.5 text-ink transition hover:border-sage hover:bg-sage-soft hover:text-sage-dark active:scale-[0.98]"
+                            >
+                              &ldquo;{prompt}&rdquo;
+                            </button>
+                          ))}
                         </div>
                       </div>
                     ) : (
@@ -552,29 +569,53 @@ export function AriaWorkspace() {
                     <div ref={transcriptEndRef} />
                   </div>
 
-                  {/* Subtle optional typed turn input while on an active call (16px on mobile prevents iOS zoom) */}
-                  {callActive && (
-                    <form
-                      onSubmit={handleSendText}
-                      className="flex items-center gap-2 border-t border-stone-border bg-cream/40 px-3 py-2.5 sm:px-4"
+                  {/* Always-available text fallback ("Type instead") so reviewers without a mic can test right away */}
+                  <form
+                    onSubmit={handleSendText}
+                    className="flex items-center gap-2 border-t border-stone-border bg-cream/40 px-3 py-2.5 sm:px-4"
+                  >
+                    <input
+                      type="text"
+                      value={textInput}
+                      onChange={(e) => setTextInput(e.target.value)}
+                      placeholder={
+                        callActive
+                          ? "Or type a message..."
+                          : "Type instead (no mic needed) — e.g., Where is ORD-101?"
+                      }
+                      className="min-w-0 flex-1 rounded-lg border border-stone-border bg-white px-3 py-2 text-base text-ink placeholder:text-ink-muted/70 focus:border-sage focus:outline-none sm:py-1.5 sm:text-xs"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!textInput.trim()}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-sage px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-sage-dark disabled:opacity-40 sm:py-1.5"
                     >
-                      <input
-                        type="text"
-                        value={textInput}
-                        onChange={(e) => setTextInput(e.target.value)}
-                        placeholder="Or type a message..."
-                        className="min-w-0 flex-1 rounded-lg border border-stone-border bg-white px-3 py-2 text-base text-ink placeholder:text-ink-muted/70 focus:border-sage focus:outline-none sm:py-1.5 sm:text-xs"
-                      />
-                      <button
-                        type="submit"
-                        disabled={!textInput.trim()}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-sage px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-sage-dark disabled:opacity-40 sm:py-1.5"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                        Send
-                      </button>
-                    </form>
-                  )}
+                      <Send className="h-3.5 w-3.5" />
+                      Send
+                    </button>
+                  </form>
+                </div>
+              </section>
+
+              {/* Upfront Demo, AI & Privacy Disclosures */}
+              <section className="grid gap-2.5 rounded-2xl border border-stone-border/90 bg-white/80 p-3.5 text-[11px] leading-relaxed text-ink-muted sm:grid-cols-3 sm:gap-3 sm:p-4">
+                <div>
+                  <div className="font-semibold text-ink">Demo data &amp; storage</div>
+                  <p className="mt-0.5">
+                    Aura Skincare and all 6 orders are simulated. Live audio is never stored; transcripts stay in this browser until you clear History or click Reset demo data.
+                  </p>
+                </div>
+                <div>
+                  <div className="font-semibold text-ink">AI assistant &amp; human help</div>
+                  <p className="mt-0.5">
+                    Aria is an AI assistant, not a human. Ask for a person anytime — or report a damaged item or policy gap — to escalate cleanly to a specialist.
+                  </p>
+                </div>
+                <div>
+                  <div className="font-semibold text-ink">Privacy reminder</div>
+                  <p className="mt-0.5">
+                    Aria only asks for your order ID and the last 4 phone digits to verify orders. Please never share OTPs, PINs, or payment details.
+                  </p>
                 </div>
               </section>
 
@@ -620,6 +661,26 @@ export function AriaWorkspace() {
           />
         )}
       </main>
+
+      {/* Lightweight Footer */}
+      <footer className="mt-8 border-t border-stone-border/80 bg-cream/60">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-center text-[11px] text-ink-muted sm:flex-row sm:px-6 sm:text-left">
+          <div>
+            Built by <span className="font-semibold text-ink">Sumit Varpe</span> · Aura Skincare AI Support Demo
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span>Next.js · Groq Whisper &amp; LLM · Sarvam AI · Vercel</span>
+            <a
+              href="https://github.com/sumitvarpe21/aura-voice-agent"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-sage-dark underline decoration-sage/40 underline-offset-2 transition hover:text-sage"
+            >
+              GitHub Repo
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

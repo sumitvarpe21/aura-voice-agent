@@ -168,11 +168,28 @@ export function TestHelperPanel({ orders, onResetOrders }: TestHelperPanelProps)
               </tbody>
             </table>
           </div>
-          <div className="border-t border-stone-border/60 bg-cream/40 px-3.5 py-2.5 text-[11px] leading-relaxed text-ink-muted sm:px-4">
-            Tip: Try cancelling <span className="font-mono font-semibold text-ink">ORD-103</span> (phone{" "}
-            <span className="font-mono font-semibold text-ink">1177</span> — Processing) vs{" "}
-            <span className="font-mono font-semibold text-ink">ORD-105</span> (phone{" "}
-            <span className="font-mono font-semibold text-ink">7345</span> — already Shipped, cannot be cancelled).
+          <div className="border-t border-stone-border/60 bg-cream/40 px-3.5 py-3 text-[11px] text-ink-muted sm:px-4">
+            <div className="mb-1.5 font-semibold text-ink">Quick test ideas (all 6 orders)</div>
+            <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <span className="font-mono font-semibold text-ink">ORD-101</span> (4321): Out for delivery &amp; wrong-phone check
+              </div>
+              <div>
+                <span className="font-mono font-semibold text-ink">ORD-102</span> (8890): Delivered 14 days ago (past 7-day return cutoff)
+              </div>
+              <div>
+                <span className="font-mono font-semibold text-ink">ORD-103</span> (1177): Processing (can cancel after confirmation)
+              </div>
+              <div>
+                <span className="font-mono font-semibold text-ink">ORD-104</span> (5602): Delivered 3 days ago (unopened return allowed)
+              </div>
+              <div>
+                <span className="font-mono font-semibold text-ink">ORD-105</span> (7345): Shipped (cannot cancel — refuse at door)
+              </div>
+              <div>
+                <span className="font-mono font-semibold text-ink">ORD-106</span> (2468): Damaged glass bottle (48h photo + handoff)
+              </div>
+            </div>
           </div>
         </div>
       )}
