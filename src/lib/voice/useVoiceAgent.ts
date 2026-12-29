@@ -26,9 +26,9 @@ const STORAGE_KEYS = {
 
 const SILENCE_CHECK_IN_MS = 10_000;
 const SILENCE_END_CALL_MS = 10_000;
-const END_OF_SPEECH_HANGOVER_MS = 550;
-const MIN_UTTERANCE_MS = 260;
-const MAX_UTTERANCE_MS = 22_000;
+const END_OF_SPEECH_HANGOVER_MS = 1100;
+const MIN_UTTERANCE_MS = 280;
+const MAX_UTTERANCE_MS = 25_000;
 
 interface BrowserSpeechRecognitionEvent {
   results: ArrayLike<{
@@ -1133,7 +1133,8 @@ export function useVoiceAgent() {
         utteranceChunksRef.current.push(frameCopy);
         const utteranceDuration = Date.now() - utteranceStartRef.current;
 
-        if (rms < speechThreshold * 0.8) {
+        // Lower continuation hysteresis (0.6x) so softer trailing syllables & breaths don't prematurely end the turn
+        if (rms < speechThreshold * 0.6) {
           silenceMsRef.current += frameMs;
         } else {
           silenceMsRef.current = 0;
