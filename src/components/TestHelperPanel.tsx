@@ -172,7 +172,7 @@ export function TestHelperPanel({ orders, onResetOrders }: TestHelperPanelProps)
             Tip: Try cancelling <span className="font-mono font-semibold text-ink">ORD-103</span> (phone{" "}
             <span className="font-mono font-semibold text-ink">1177</span> — Processing) vs{" "}
             <span className="font-mono font-semibold text-ink">ORD-105</span> (phone{" "}
-            <span className="font-mono font-semibold text-ink">7345</span> — Shipped, refused in code).
+            <span className="font-mono font-semibold text-ink">7345</span> — already Shipped, cannot be cancelled).
           </div>
         </div>
       )}

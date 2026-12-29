@@ -104,9 +104,12 @@ export function CallRecordView({ call, onClose }: CallRecordViewProps) {
         {/* Human Handoff Banner if triggered */}
         {call.handoff && (
           <div className="rounded-xl border border-clay/30 bg-clay-soft p-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-clay">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-clay">
               <Headphones className="h-4 w-4" />
-              Simulated Human Handoff Packet
+              <span>Support Handoff Summary</span>
+              <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-medium text-clay">
+                Demo preview
+              </span>
             </div>
             <dl className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
               <div>
@@ -190,11 +193,11 @@ export function CallRecordView({ call, onClose }: CallRecordViewProps) {
         <div>
           <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
             <Wrench className="h-3.5 w-3.5 text-sage" />
-            Tools Used ({call.toolCalls.length})
+            Actions &amp; Tools Used ({call.toolCalls.length})
           </h4>
           {call.toolCalls.length === 0 ? (
             <p className="rounded-xl border border-dashed border-stone-border px-3 py-2.5 text-xs text-ink-muted">
-              No backend tools were called during this conversation.
+              No order actions were needed on this call.
             </p>
           ) : (
             <div className="space-y-2">

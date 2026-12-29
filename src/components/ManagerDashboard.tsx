@@ -31,7 +31,7 @@ export function ManagerDashboard({
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-soft text-sage">
           <BarChart3 className="h-6 w-6" />
         </div>
-        <h2 className="mt-4 text-base font-semibold text-ink">Manager Dashboard (Option A)</h2>
+        <h2 className="mt-4 text-base font-semibold text-ink">Manager Dashboard</h2>
         <p className="mx-auto mt-1.5 max-w-md text-xs text-ink-muted">
           Once Aria handles calls, this view tracks calls handled, resolution share, response latency, top call reasons, and customers needing human follow-up.
         </p>
@@ -58,7 +58,7 @@ export function ManagerDashboard({
           </p>
         </div>
         <span className="rounded-full bg-sage-soft px-3 py-1 text-[11px] font-semibold text-sage-dark">
-          Section 4 · Option A
+          Live overview
         </span>
       </div>
 
@@ -72,7 +72,7 @@ export function ManagerDashboard({
           <div className="mt-2 font-serif text-3xl font-semibold text-ink">
             {metrics.totalCalls}
           </div>
-          <div className="mt-1 text-[11px] text-ink-muted">All stored sessions</div>
+          <div className="mt-1 text-[11px] text-ink-muted">Saved on this device</div>
         </div>
 
         <div className="min-w-0 rounded-2xl border border-stone-border bg-white p-4 shadow-[0_2px_10px_rgba(30,40,34,0.035)] sm:p-5">
@@ -103,7 +103,7 @@ export function ManagerDashboard({
 
         <div className="min-w-0 rounded-2xl border border-stone-border bg-white p-4 shadow-[0_2px_10px_rgba(30,40,34,0.035)] sm:p-5">
           <div className="flex items-center justify-between text-xs text-ink-muted">
-            <span>Avg Reply Latency</span>
+            <span>Average Reply Time</span>
             <Gauge className="h-4 w-4 text-sage" />
           </div>
           <div className="mt-2 font-serif text-3xl font-semibold text-ink">
@@ -120,7 +120,7 @@ export function ManagerDashboard({
         {/* Top Call Reasons */}
         <div className="min-w-0 rounded-2xl border border-stone-border bg-white p-4 shadow-[0_2px_10px_rgba(30,40,34,0.035)] sm:p-5">
           <h3 className="text-sm font-semibold text-ink">Top Call Reasons</h3>
-          <p className="mt-0.5 text-xs text-ink-muted">Distribution of detected customer intents</p>
+          <p className="mt-0.5 text-xs text-ink-muted">Most common reasons customers call</p>
           <div className="mt-4 space-y-3">
             {metrics.topIntents.map((item) => (
               <div key={item.intent}>
@@ -191,7 +191,7 @@ export function ManagerDashboard({
           <div>
             <h3 className="text-sm font-semibold text-ink">Calls Needing Follow-Up</h3>
             <p className="text-xs text-ink-muted">
-              Escalations, unresolved calls, or negative sentiment calls for the support team.
+              Handoffs, unresolved issues, and unhappy callers needing a quick callback.
             </p>
           </div>
         </div>

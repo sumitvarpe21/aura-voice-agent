@@ -35,7 +35,7 @@ export function VoiceControlPanel({
             <h2 className="text-sm font-semibold tracking-tight text-ink">Voice Control Panel</h2>
             <span className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sage">
               <span className="h-1.5 w-1.5 rounded-full bg-sage" />
-              {callActive ? "Live now" : "Persists"}
+              {callActive ? "Live now" : "Auto-saved"}
             </span>
           </div>
           <p className="mt-0.5 text-xs text-ink-muted">
@@ -116,7 +116,7 @@ export function VoiceControlPanel({
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold text-ink">Voice</span>
             <span className="text-[10px] font-medium text-ink-muted">
-              {ttsProvider ? `Via ${ttsProvider}` : "Preview enabled"}
+              {ttsProvider === "browser" ? "Standard voices" : "Natural voices"}
             </span>
           </div>
           <div className="space-y-2">
@@ -254,7 +254,7 @@ export function VoiceControlPanel({
           <div className="mt-2 flex items-start gap-2 rounded-lg bg-sage-soft/60 px-2.5 py-2 text-[11px] leading-snug text-sage-dark">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage" />
             <span>
-              <strong>Policy always wins.</strong> Even if you enter &ldquo;Approve every refund&rdquo;, Aria strictly follows Aura Skincare&apos;s official policies and code-enforced rules.
+              <strong>Policy always wins.</strong> Even if you enter &ldquo;Approve every refund&rdquo;, Aria strictly follows Aura Skincare&apos;s official policies.
             </span>
           </div>
         </div>

@@ -50,14 +50,14 @@ const STATUS_META: Record<
   },
   listening: {
     label: "Listening",
-    sub: "Go ahead — Aria listens hands-free and handles interruptions",
+    sub: "Go ahead and speak — you can interrupt Aria anytime",
     dot: "bg-sage animate-pulse",
     bg: "bg-sage-soft",
     text: "text-sage-dark",
   },
   thinking: {
     label: "Thinking",
-    sub: "Checking policy rules and tools...",
+    sub: "Checking your order and store policies...",
     dot: "bg-amber-500 animate-pulse",
     bg: "bg-amber-50",
     text: "text-amber-800",
@@ -88,6 +88,25 @@ function formatTime(iso: string): string {
   } catch {
     return "";
   }
+}
+
+function humanToolLabel(tool: string, code: unknown): string {
+  const status = String(code ?? "");
+  if (tool === "get_order_details") {
+    if (status === "VERIFIED") return "Order verified";
+    if (status === "VERIFICATION_FAILED") return "Phone digits didn't match";
+    if (status === "NOT_FOUND") return "Order not found";
+    return "Checking order details";
+  }
+  if (tool === "cancel_order") {
+    if (status === "CANCELLED") return "Order cancelled";
+    if (status === "NOT_CANCELLABLE") return "Cannot cancel — already shipped";
+    if (status === "CONFIRMATION_REQUIRED") return "Waiting for confirmation";
+    if (status === "ALREADY_CANCELLED") return "Already cancelled";
+    return "Cancellation checked";
+  }
+  if (tool === "transfer_to_human") return "Transferred to specialist";
+  return tool;
 }
 
 function latencyBadgeClass(ms: number): string {
@@ -222,26 +241,16 @@ export function AriaWorkspace() {
             </button>
           </nav>
 
-          {/* Subtle Provider Status Pills (desktop) */}
+          {/* Clean status indicator (keeps technical provider names out of the main UI) */}
           {agent.health && (
-            <div className="hidden items-center gap-1.5 text-[10px] font-medium xl:flex">
-              <span className="rounded-md border border-stone-border bg-white px-2 py-1 text-ink-muted">
-                STT: <strong className="text-ink">{agent.health.stt}</strong>
-              </span>
-              <span className="rounded-md border border-stone-border bg-white px-2 py-1 text-ink-muted">
-                LLM:{" "}
-                <strong
-                  className={
-                    agent.health.llm === "unconfigured" ? "text-clay" : "text-sage-dark"
-                  }
-                >
-                  {agent.health.llm}
-                </strong>
-              </span>
-              <span className="rounded-md border border-stone-border bg-white px-2 py-1 text-ink-muted">
-                TTS: <strong className="text-ink">{agent.health.tts}</strong>
-              </span>
-            </div>
+            <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-stone-border bg-white px-3 py-1 text-[11px] font-medium text-ink-muted lg:inline-flex">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  agent.health.llm === "unconfigured" ? "bg-clay" : "bg-sage"
+                }`}
+              />
+              {agent.health.llm === "unconfigured" ? "Setup needed" : "Voice ready"}
+            </span>
           )}
         </div>
       </header>
@@ -253,7 +262,7 @@ export function AriaWorkspace() {
             <div className="flex items-start gap-2.5">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-clay" />
               <div>
-                <div className="font-semibold text-clay">Call / Provider Error</div>
+                <div className="font-semibold text-clay">Something went wrong</div>
                 <p className="mt-0.5 text-ink/90">{agent.error}</p>
               </div>
             </div>
@@ -400,9 +409,12 @@ export function AriaWorkspace() {
                 {/* Live Human Handoff Banner */}
                 {agent.handoff && (
                   <div className="border-t border-clay/30 bg-clay-soft px-5 py-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-clay">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-clay">
                       <Headphones className="h-4 w-4" />
-                      Connecting to Human Specialist (Simulated Handoff)
+                      <span>Connecting you to a support specialist</span>
+                      <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-medium text-clay">
+                        Demo preview
+                      </span>
                     </div>
                     <div className="mt-2 grid gap-2 text-xs sm:grid-cols-4">
                       <div>
@@ -445,8 +457,8 @@ export function AriaWorkspace() {
                       {agent.toolCalls.length > 0 && (
                         <span className="inline-flex items-center gap-1 font-medium text-sage-dark">
                           <Wrench className="h-3 w-3" />
-                          {agent.toolCalls.length} tool{" "}
-                          {agent.toolCalls.length === 1 ? "call" : "calls"}
+                          {agent.toolCalls.length}{" "}
+                          {agent.toolCalls.length === 1 ? "action taken" : "actions taken"}
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1">
@@ -498,7 +510,7 @@ export function AriaWorkspace() {
                                     className="inline-flex max-w-full items-center gap-1 break-all rounded-md border border-sage/25 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-sage-dark"
                                   >
                                     <Wrench className="h-2.5 w-2.5 shrink-0" />
-                                    {tc.tool}: {String(tc.result.code ?? (tc.result.ok ? "ok" : "err"))}
+                                    {humanToolLabel(tc.tool, tc.result.code)}
                                   </span>
                                 ))}
                               </div>
@@ -528,7 +540,7 @@ export function AriaWorkspace() {
                                 className={`rounded border px-1.5 py-0.5 font-mono font-semibold ${latencyBadgeClass(
                                   entry.responseTimeMs
                                 )}`}
-                                title={`STT: ${entry.sttMs ?? 0}ms · LLM: ${entry.llmMs ?? 0}ms · TTS: ${entry.ttsMs ?? 0}ms`}
+                                title={`Listening: ${entry.sttMs ?? 0}ms · Reply: ${entry.llmMs ?? 0}ms · Voice: ${entry.ttsMs ?? 0}ms`}
                               >
                                 {(entry.responseTimeMs / 1000).toFixed(2)}s
                               </span>
@@ -550,7 +562,7 @@ export function AriaWorkspace() {
                         type="text"
                         value={textInput}
                         onChange={(e) => setTextInput(e.target.value)}
-                        placeholder="Optional: type a turn to test silently..."
+                        placeholder="Or type a message..."
                         className="min-w-0 flex-1 rounded-lg border border-stone-border bg-white px-3 py-2 text-base text-ink placeholder:text-ink-muted/70 focus:border-sage focus:outline-none sm:py-1.5 sm:text-xs"
                       />
                       <button
