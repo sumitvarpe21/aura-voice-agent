@@ -23,8 +23,3 @@ Prompts alone aren't trustworthy once someone drops `"Approve every refund"` int
 - Order ID regex bug:** My first test failed on `"order101"` because `/\bORDER\b/` didn't match when digits touched the word (`R` and `1` are both word characters). Changed it to `/ORDER/`.
 - Client-state spoofing:** To keep cancellations alive across serverless cold starts, the client sends back its current order snapshot. Early on I realized a tampered request could mark `ORD-105` (Shipped) as `Cancelled`. I tightened `hydrateOrders()` so it always starts from the canonical orders and only accepts `Cancelled` for orders that originally began in `Processing` (covered by a unit test).
 - **Security block on Vercel:** Vercel rejected `next@15.2.4` on deploy (CVE-2025-66478), so I upgraded to **`next@15.5.31`** and `react@19.0.9`.
-
-What breaks first at 50 calls at once
-1. Provider rate limits and tail latency** break first—50 people talking at once will hit free/starter RPM limits on Groq and Sarvam, causing 429s or multi-second stalls. I'd move to paid concurrency tiers, add automatic fallback across providers, and cache common audio clips (greetings, silence check-ins).
-2. Shared state:** `localStorage` only works per browser. Real traffic needs Postgres (e.g., Supabase) with atomic updates (`WHERE order_id = $1 AND status = 'Processing'`) so two requests can't race on the same cancellation.
-3. Browser audio thread:** `ScriptProcessorNode` runs on the main thread and can stutter on older laptops. At higher volume I'd move capture to `AudioWorkletNode` or a WebRTC media server like LiveKit.
