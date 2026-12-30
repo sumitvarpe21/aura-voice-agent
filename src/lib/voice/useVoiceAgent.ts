@@ -73,6 +73,7 @@ export function useVoiceAgent() {
   const [previewingVoiceId, setPreviewingVoiceId] = useState<string | null>(null);
   const [silenceWarningActive, setSilenceWarningActive] = useState(false);
   const [isTextMode, setIsTextMode] = useState(false);
+  const [textModeSpeakEnabled, setTextModeSpeakEnabled] = useState(true);
 
   // Refs for instant access inside audio callbacks (ensures mid-call updates apply immediately!)
   const settingsRef = useRef<VoiceSettings>(settings);
@@ -88,6 +89,7 @@ export function useVoiceAgent() {
   const callStartedAtRef = useRef<string>("");
   const callActiveRef = useRef<boolean>(false);
   const textModeRef = useRef<boolean>(false);
+  const textModeSpeakRef = useRef<boolean>(true);
   const callHistoryLengthRef = useRef<number>(0);
 
   // Audio / VAD refs
@@ -773,8 +775,8 @@ export function useVoiceAgent() {
           });
         };
 
-        if (textModeRef.current) {
-          // Text-only fallback mode: skip TTS playback & silence timer so reviewers without a mic can test instantly
+        if (textModeRef.current && !textModeSpeakRef.current) {
+          // Muted text mode: skip TTS playback & silence timer
           recordAriaReply(0);
           isProcessingTurnRef.current = false;
           if (callActiveRef.current) {
@@ -839,7 +841,9 @@ export function useVoiceAgent() {
         if (callActiveRef.current && callStatusRef.current === "speaking") {
           setCallStatus("listening");
           callStatusRef.current = "listening";
-          scheduleSilenceTimer();
+          if (!textModeRef.current) {
+            scheduleSilenceTimer();
+          }
         }
       } catch (err) {
         isProcessingTurnRef.current = false;
@@ -1380,6 +1384,17 @@ export function useVoiceAgent() {
     [speakText, stopActivePlayback]
   );
 
+  const toggleTextModeSpeak = useCallback(() => {
+    setTextModeSpeakEnabled((prev) => {
+      const next = !prev;
+      textModeSpeakRef.current = next;
+      if (!next && activeAudioRef.current) {
+        stopActivePlayback(false);
+      }
+      return next;
+    });
+  }, [stopActivePlayback]);
+
   const dismissError = useCallback(() => setError(null), []);
   const dismissWarning = useCallback(() => setWarning(null), []);
 
@@ -1406,6 +1421,8 @@ export function useVoiceAgent() {
     previewingVoiceId,
     silenceWarningActive,
     isTextMode,
+    textModeSpeakEnabled,
+    toggleTextModeSpeak,
     startCall,
     endCall,
     sendTextTurn,

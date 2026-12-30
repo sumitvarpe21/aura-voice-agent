@@ -7,6 +7,7 @@ import {
   Mic,
   Sparkles,
   Volume2,
+  VolumeX,
   AlertCircle,
   AlertTriangle,
   X,
@@ -382,7 +383,9 @@ export function AriaWorkspace() {
                       </h1>
                       <p className="mt-0.5 text-xs text-ink-muted">
                         {callActive && agent.isTextMode
-                          ? "Using the same AI assistant, policies & order actions — no microphone needed"
+                          ? agent.textModeSpeakEnabled
+                            ? "Aria replies by voice & text — no microphone needed"
+                            : "Muted text mode — same AI assistant, policies & order actions"
                           : meta.sub}
                       </p>
                       {agent.silenceWarningActive && callActive && (
@@ -395,7 +398,24 @@ export function AriaWorkspace() {
                   </div>
 
                   {/* Start / End Call Button */}
-                  <div className="w-full shrink-0 sm:w-auto">
+                  <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+                    {callActive && agent.isTextMode && (
+                      <button
+                        type="button"
+                        onClick={agent.toggleTextModeSpeak}
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-stone-border bg-white px-3 py-3 text-xs font-semibold text-ink transition hover:bg-sand"
+                        title={agent.textModeSpeakEnabled ? "Mute Aria's voice" : "Unmute Aria's voice"}
+                      >
+                        {agent.textModeSpeakEnabled ? (
+                          <Volume2 className="h-4 w-4 text-sage" />
+                        ) : (
+                          <VolumeX className="h-4 w-4 text-ink-muted" />
+                        )}
+                        <span className="sm:hidden">
+                          {agent.textModeSpeakEnabled ? "Voice on" : "Muted"}
+                        </span>
+                      </button>
+                    )}
                     {!callActive ? (
                       <button
                         type="button"
