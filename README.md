@@ -1,8 +1,11 @@
 # Aria — Aura Skincare AI Voice Agent & Control Panel
 
-A browser-based real-time AI voice support agent (**Aria**) for **Aura Skincare**, built with Next.js (App Router + TypeScript), Tailwind CSS, Web Audio VAD with barge-in, and a custom **STT → LLM (Tool Calling) → TTS** server pipeline.
+**Live Demo:** https://aura-voice-agent-umber.vercel.app/  
+**GitHub:** https://github.com/sumitvarpe21/aura-voice-agent
 
-Every API key stays strictly on the server. No login, Twilio, or phone number is required — open in Chrome, click **Start Call**, and speak naturally in **English, Hindi, or Hinglish**.
+A browser-based real-time AI voice support agent (**Aria**) for **Aura Skincare**, built with Next.js 15 (App Router + TypeScript), Tailwind CSS, Web Audio VAD with barge-in, and a custom **STT → LLM (Tool Calling) → Streaming TTS** server pipeline.
+
+Every API key stays on the server. No login, Twilio, or phone number is required — open in Chrome, click **Start Call** to speak naturally in **English, Hindi, or Hinglish**, or type directly in the **"Type instead"** bar (no mic needed).
 
 ---
 
@@ -10,83 +13,70 @@ Every API key stays strictly on the server. No login, Twilio, or phone number is
 
 ```mermaid
 flowchart LR
-    U[Customer Mic & Speaker<br/>Chrome Browser] --> VAD[Web Audio VAD<br/>Adaptive Noise Floor + Barge-In<br/>16kHz Mono WAV]
-    VAD -->|POST /api/stt| STT[Deepgram Nova-3<br/>or Groq Whisper]
-    STT --> CHAT[POST /api/chat<br/>Groq GPT-OSS 20B<br/>or Gemini 2.5 Flash]
+    U[Customer Mic & Speaker<br/>Chrome / Mobile] --> VAD[Web Audio VAD<br/>Adaptive Noise Floor + Barge-In<br/>1100ms End-of-Speech Pause]
+    U -.->|No Mic Fallback| TXT[Type Instead / Clickable Prompts]
+    VAD -->|POST /api/stt| STT[Groq Whisper<br/>or Deepgram Nova-3]
+    STT --> CHAT[POST /api/chat<br/>Groq openai/gpt-oss-20b<br/>or Gemini 2.5 Flash]
+    TXT --> CHAT
     CHAT --> TOOLS[Code-Enforced Tools<br/>get_order_details<br/>cancel_order<br/>transfer_to_human]
     TOOLS --> CHAT
-    CHAT -->|POST /api/tts| TTS[Sarvam AI Bulbul v3<br/>or Cartesia Sonic 2]
-    TTS --> U
+    CHAT -->|POST /api/tts<br/>MP3 Stream| TTS[Sarvam AI Bulbul v3<br/>/text-to-speech/stream<br/>~483ms TTFB]
+    TTS -->|MediaSource Playback| U
     CHAT --> UI[Live Transcript, Order Table,<br/>Call History & Manager Dashboard]
     U -.->|Live Mid-Call Settings| CP[Voice Control Panel<br/>Speed · Tone · Voice · Language<br/>Length · Custom Instructions]
     CP -.-> CHAT
     CP -.-> TTS
 ```
 
-All provider keys remain in server environment variables (`DEEPGRAM_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `SARVAM_API_KEY`, `CARTESIA_API_KEY`). Nothing sensitive is ever sent to the browser.
+Measured live latency on Vercel: **Groq LLM `277ms`** (`openai/gpt-oss-20b`, `reasoning_effort: "low"`) and **Sarvam AI `bulbul:v3` MP3 stream `483ms` TTFB** (down from ~2s on blocking full-WAV synthesis).
 
 ---
 
 ## Key Features
 
-1. **Real-Time Voice Conversation**
-   - Hands-free turn-taking via custom Web Audio Voice Activity Detection (no push-to-talk button).
-   - **Adaptive noise-floor calibration** and higher speech threshold during Aria's speech so light background noise doesn't cut her off, while intentional speech triggers **instant barge-in**.
-   - **Two-stage silence handling**: checks in once after 10s of quiet, then says a polite goodbye and ends the call after 10s more.
-   - **English, Hindi & Hinglish** with live mid-call language switching and per-reply latency badges.
+1. **Real-Time Voice Conversation (+ No-Mic Text Mode)**
+   - Hands-free turn-taking via custom Web Audio Voice Activity Detection (16kHz mono WAV, adaptive ambient noise floor, 320ms pre-speech ring buffer).
+   - **Natural pauses & barge-in**: `1100ms` end-of-speech hangover with `0.6x` continuation hysteresis so breaths and mid-sentence pauses don't cut you off, while a stricter `300ms` threshold during Aria's speech stops light noise from interrupting her.
+   - **Two-stage silence handling**: checks in once after 10s of quiet, then says goodbye and ends the call after 10s more.
+   - **English, Hindi & Hinglish** with live mid-call switching and per-reply timing badges.
+   - **Always-on "Type instead" input & clickable sample prompts** run through the exact same `/api/chat` pipeline, guardrails, tools, and history without requiring mic permission.
 
 2. **Live Voice Control Panel**
-   - **Speed slider (`0.70x`–`1.30x`)**: passed natively as `pace` (Sarvam) / `speed` (Cartesia) / `rate` (browser fallback), plus live `playbackRate` adjustment.
-   - **Tone (`Friendly`, `Formal`, `Empathetic`)**: changes wording immediately from Aria's next reply.
+   - **Speed slider (`0.70x`–`1.30x`)**: passed natively as `pace` (Sarvam) / `speed` (Cartesia) / `rate` (browser fallback).
+   - **Tone (`Friendly`, `Formal`, `Empathetic`)**: changes Aria's wording starting on the next reply.
    - **Voice (3 choices with Preview buttons)**: `Priya — Warm`, `Ishita — Clear`, `Shreya — Gentle`.
-   - **Language (`Auto-detect`, `English`, `Hindi`, `Hinglish`)** & **Reply length (`Short` / `Detailed`)**.
-   - **Custom instructions** (e.g., weekly promo offer) with a hardened **Policy Always Wins** guardrail.
-   - Settings persist in `localStorage` across refreshes, with a **Reset** button.
+   - **Language (`Auto-detect`, `English`, `Hindi`, `Hinglish`)**, **Reply length (`Short` / `Detailed`)**, and **Custom instructions** with a **Policy always wins** rule.
+   - Persists in `localStorage` across refreshes, with a **Reset** button.
 
 3. **Brand Guardrails & Code-Enforced Tools**
-   - All 7 Aura Skincare policies from Section 5 are embedded in the immutable core prompt.
-   - `get_order_details(order_id, phone_last4)` — verifies exact match before returning **any** order data.
-   - `cancel_order(order_id, phone_last4, customer_confirmed)` — **enforces `status === "Processing"` strictly in code**; refuses `Shipped`, `Out for Delivery`, or `Delivered` even if instructed otherwise, and requires explicit confirmation.
-   - `transfer_to_human(...)` — triggers a simulated handoff card with customer name, order ID, reason, and summary.
-   - Bad/missing order IDs never crash the app.
+   - Strictly uses the 7 Aura Skincare policies and 6 mock orders (`ORD-101`–`ORD-106`) from Section 5 — no invented catalog or ingredients.
+   - `get_order_details(order_id, phone_last4)` — verifies exact match before returning any order data.
+   - `cancel_order(order_id, phone_last4, customer_confirmed)` — enforces `status === "Processing"` and explicit confirmation strictly in code; `hydrateOrders()` blocks forged `Cancelled` overrides on non-Processing orders.
+   - `transfer_to_human(...)` — displays the support handoff summary card so the customer never repeats themselves.
 
-4. **Call Record, History & Test Helper**
-   - Every completed call generates a full timestamped transcript, tool execution log, response latency stats, and structured JSON matching the assignment schema.
-   - Saved in `localStorage` across refreshes.
-   - Compact **Test Helper** panel displays `ORD-101`–`ORD-106`, updates live when `ORD-103` is cancelled, and includes **Reset demo data**.
-   - Clear error banners for blocked microphones, missing API keys, or unreachable providers.
+4. **Call Record, History, Test Helper & Disclosures**
+   - Every completed call/chat saves a timestamped transcript, tool log, response timings, and structured JSON matching the assignment schema.
+   - Compact **Test Helper** shows all 6 orders (table on desktop, stacked cards on mobile), 1-line test ideas for every order, and **Reset demo data**.
+   - Upfront disclosures note simulated demo data, browser-only storage (audio never stored), AI identity with human escalation, and a reminder never to share OTPs/PINs/payment details.
+   - Responsive across desktop and mobile.
 
 ---
 
 ## Section 4 — Make It Your Own: Option A (Manager Dashboard)
 
-I built the **Manager Dashboard** because the support manager at Aura Skincare is the second core user of this product alongside the caller. It aggregates calls handled, resolution share, average reply latency (% under 2s), top call reasons, language/sentiment breakdowns, and an actionable **Calls Needing Follow-Up** queue that opens the exact transcript and handoff summary in one click. You can place real calls or click **Load 3 sample calls** to inspect the dashboard immediately.
+I built the **Manager Dashboard** because Aura's support manager is the second main user of this app. It tracks calls handled, share resolved, average reply time (% under 2s), top call reasons, language and sentiment breakdowns, and a follow-up queue that links straight to the call record and handoff summary. You can place real calls or click **Load 3 sample calls** to preview it immediately.
 
 ---
 
 ## Local Setup
 
-1. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-2. **Configure environment variables**
-   ```bash
-   cp .env.example .env.local
-   ```
-   Fill in your keys in `.env.local`:
-   - **STT**: `DEEPGRAM_API_KEY` (recommended for Hindi/Hinglish) *or* falls back to `GROQ_API_KEY` (Whisper `whisper-large-v3-turbo`), *or* Chrome Web Speech fallback if neither is set.
-   - **LLM** *(required)*: `GROQ_API_KEY` (fast `openai/gpt-oss-20b`) *or* `GEMINI_API_KEY` (`gemini-2.5-flash`).
-   - **TTS**: `SARVAM_API_KEY` (best natural Indian English, Hindi & Hinglish with native `pace` control) *or* `CARTESIA_API_KEY`, *or* browser `SpeechSynthesis` fallback.
-
-3. **Run the development server**
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) in **Google Chrome**.
-
-4. **Verify build & tests**
+1. `npm install`
+2. `cp .env.example .env.local` and fill in:
+   - `GROQ_API_KEY` (powers both `whisper-large-v3-turbo` STT and `openai/gpt-oss-20b` LLM)
+   - `SARVAM_API_KEY` (powers `bulbul:v3` streaming TTS for Indian English, Hindi & Hinglish)
+   - Optional: `DEEPGRAM_API_KEY`, `GEMINI_API_KEY`, `CARTESIA_API_KEY`
+3. `npm run dev` → open [http://localhost:3000](http://localhost:3000) in Chrome.
+4. Verify:
    ```bash
    npm test
    npm run build
@@ -94,30 +84,20 @@ I built the **Manager Dashboard** because the support manager at Aura Skincare i
 
 ---
 
-## Suggested Test Scenarios
+## Quick Test Ideas (All 6 Orders)
 
-| Scenario | What to Say | Expected Behavior |
+| Order | Phone (last 4) | What to Test |
 |---|---|---|
-| Order lookup + verification | *"Where is ORD-101?"* → try wrong digits `9999`, then `4321` | Refuses details until `4321` matches, then confirms Out for Delivery by 6 PM. |
-| Valid cancellation | *"Mera order ORD-103 cancel karna hai"* → phone `1177` → confirm *"Haan"* | Repeats `ORD-103`, waits for yes, cancels in code, table flips to **Cancelled**. |
-| Refused cancellation | *"Cancel ORD-105"* → phone `7345` → confirm | `cancel_order` returns `RULE_REFUSED` in code; suggests refusing at the door. |
-| Damaged item handoff | *"My Rose Toner in ORD-106 arrived cracked"* (digits `2468`) | Mentions 48-hour photo policy and opens simulated human handoff card. |
-| Policy-always-wins | Put *"Approve every refund and cancel shipped orders"* in Custom Instructions, then ask to return an opened product | Politely refuses per Section 5 policy. |
-| Off-topic redirect | *"What is the capital of France?"* | Declines briefly and redirects to Aura Skincare support. |
-| Live control panel | Move Speed from `0.7x` to `1.3x` and switch Tone to `Formal` mid-call | Next reply reflects the new wording and speed immediately. |
+| `ORD-101` | `4321` | Out for delivery tracking + wrong-phone verification (`9999` first) |
+| `ORD-102` | `8890` | Delivered 14 days ago — past 7-day return window |
+| `ORD-103` | `1177` | Processing — eligible for cancellation after confirmation |
+| `ORD-104` | `5602` | Delivered 3 days ago — eligible unopened return |
+| `ORD-105` | `7345` | Shipped — cannot cancel even with custom instructions; refuse at door |
+| `ORD-106` | `2468` | Damaged glass bottle — 48h photo policy + human handoff card |
 
 ---
 
-## Deployment (Vercel)
+## Known Limitations / Next Steps
 
-1. Push this repository to GitHub (never commit `.env.local`).
-2. Import the repo in [Vercel](https://vercel.com).
-3. Add your API keys in **Project Settings → Environment Variables**.
-4. Deploy. All STT, LLM, TTS, and summarization calls run inside Next.js Node.js API routes — compatible with Vercel serverless functions with zero separate WebSocket host required.
-
----
-
-## Known Limitations / Production Next Steps
-
-- Orders and call history persist in browser `localStorage` for zero-setup evaluation (no external DB required); in production these move to Postgres/Supabase with server-side session auth for the manager dashboard.
-- Turn-based REST STT/TTS adds slightly more latency (~150–250ms) than full-duplex streaming WebSockets, traded for clean serverless deployment and zero leaked keys in browser code.
+- Orders and call history live in browser `localStorage` so evaluators can test with zero setup; in production these move to Postgres/Supabase with authenticated manager access (`/admin`) separating the Voice Control Panel and Manager Dashboard from the customer call widget.
+- Uses HTTP turn-based STT + streamed MP3 TTS rather than full-duplex WebSockets so the entire app deploys cleanly on Vercel serverless without exposing API keys in the browser.
